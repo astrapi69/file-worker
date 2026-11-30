@@ -1,11 +1,55 @@
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.UUID
+
+// Tells whether the given directory lies on a filesystem that can create a symbolic link. The tests
+// for POSIX permissions, symbolic links and hard links need one; on a filesystem that cannot, such
+// as exFAT on an external drive, they skip and the coverage floor below is no longer met.
+boolean supportsSymbolicLinks(Path dir)
+{
+    Path probe = dir.resolve("probe-symbolic-link")
+    try
+    {
+        Files.deleteIfExists(probe)
+        Files.createSymbolicLink(probe, dir.resolve("missing-probe-target"))
+        Files.delete(probe)
+        return true
+    }
+    catch (Exception ignored)
+    {
+        return false
+    }
+}
+
+def testTask = tasks.named('test').get()
+File buildTemporaryDir = testTask.temporaryDir
+boolean onBuildDirectory = supportsSymbolicLinks(buildTemporaryDir.toPath())
+// java.io.tmpdir of the test JVM is this task's temporary directory below build/. What the methods
+// that use the temporary directory by design create (DirectoryFactory.newTempDirectory, the
+// concatenate overloads of ModifyFileExtensions without a result file), and what a test leaves
+// there when it fails before its cleanup, goes with ./gradlew clean instead of piling up in the
+// system's temporary directory (#119). When that filesystem cannot create symbolic links, though,
+// the capability tests skip and the coverage floor below fails; then the JVM gets a directory on
+// the system's temporary filesystem, which supports them, and Gradle removes it after the tests.
+File testTemporaryDir = onBuildDirectory
+    ? buildTemporaryDir
+    : new File(System.getProperty("java.io.tmpdir"), "file-worker-tests-" + UUID.randomUUID())
+
 test {
     useJUnitPlatform()
-    // java.io.tmpdir of the test JVM is this task's temporary directory below build/. What the
-    // methods that use the temporary directory by design create (DirectoryFactory.newTempDirectory,
-    // the concatenate overloads of ModifyFileExtensions without a result file), and what a test
-    // leaves there when it fails before its cleanup, goes with ./gradlew clean instead of piling up
-    // in the system's temporary directory (#119)
-    systemProperty "java.io.tmpdir", temporaryDir.absolutePath
+    systemProperty "java.io.tmpdir", testTemporaryDir.absolutePath
+    doFirst { testTemporaryDir.mkdirs() }
+    if (!onBuildDirectory)
+    {
+        finalizedBy 'removeFallbackTestTemporaryDir'
+    }
+}
+
+if (!onBuildDirectory)
+{
+    tasks.register('removeFallbackTestTemporaryDir') {
+        doLast { delete(testTemporaryDir) }
+    }
 }
 
 

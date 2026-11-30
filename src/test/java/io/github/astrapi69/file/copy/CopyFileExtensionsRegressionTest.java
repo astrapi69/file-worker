@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -59,6 +60,19 @@ public class CopyFileExtensionsRegressionTest
 		final Path path = tempDir.resolve(relativePath);
 		Files.createDirectories(path.getParent());
 		return Files.write(path, content.getBytes(StandardCharsets.US_ASCII));
+	}
+
+	private File hardLinkOrSkip(final Path link, final File source) throws IOException
+	{
+		try
+		{
+			return Files.createLink(link, source.toPath()).toFile();
+		}
+		catch (IOException | UnsupportedOperationException exception)
+		{
+			assumeTrue(false, "hard links cannot be created here: " + exception);
+			return null;
+		}
 	}
 
 	/**
@@ -124,8 +138,7 @@ public class CopyFileExtensionsRegressionTest
 			case "the same File" -> source;
 			case "another path to the same file" -> tempDir.resolve("dir").resolve(".")
 				.resolve("same.txt").toFile();
-			default -> Files.createLink(tempDir.resolve("dir").resolve("link.txt"), source.toPath())
-				.toFile();
+			default -> hardLinkOrSkip(tempDir.resolve("dir").resolve("link.txt"), source);
 		};
 		final Charset charset = charsetName == null ? null : Charset.forName(charsetName);
 

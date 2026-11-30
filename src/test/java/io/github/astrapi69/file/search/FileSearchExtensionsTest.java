@@ -210,9 +210,9 @@ public class FileSearchExtensionsTest extends FileTestCase
 
 		Files.createFile(testDirectory.resolve("readme.txt"));
 		Files.createFile(testDirectory.resolve("logfile_special.txt"));
-		Files.createDirectory(testDirectory.resolve("subdir"));
-		Files.createFile(testDirectory.resolve("subdir/logfile4.txt"));
-		Files.createFile(testDirectory.resolve("subdir/logfile5.log"));
+		Files.createDirectory(testDirectory.resolve("nestedDir"));
+		Files.createFile(testDirectory.resolve("nestedDir/logfile4.txt"));
+		Files.createFile(testDirectory.resolve("nestedDir/logfile5.log"));
 		// Test for finding files with prefix "logfile" and extension "txt" (non-recursive)
 		List<File> files = FileSearchExtensions
 			.findFilesWithPrefixAndExtension(testDirectory.toFile(), "logfile", "txt");
