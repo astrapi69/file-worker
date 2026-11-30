@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import java.io.File;
@@ -576,9 +577,18 @@ public class FileContentInfoTest
 	@DisabledOnOs(OS.WINDOWS)
 	public void toFileContentInfo_ofADanglingSymbolicLink_isNotADirectory() throws IOException
 	{
-		File link = Files
-			.createSymbolicLink(tempDir.resolve("link"), tempDir.resolve("missing-target"))
-			.toFile();
+		File link;
+		try
+		{
+			link = Files
+				.createSymbolicLink(tempDir.resolve("link"), tempDir.resolve("missing-target"))
+				.toFile();
+		}
+		catch (IOException | UnsupportedOperationException exception)
+		{
+			assumeTrue(false, "symbolic links cannot be created here: " + exception);
+			return;
+		}
 
 		FileContentInfo fileContentInfo = FileContentInfo.toFileContentInfo(link);
 

@@ -27,6 +27,7 @@ package io.github.astrapi69.file.create;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -128,8 +129,15 @@ public class DirectoryStructureExtensionsTest
 		Files.writeString(source.toPath().resolve("a.txt"), "a");
 		File subdirectory = DirectoryFactory.newDirectory(source, "sub");
 		Files.writeString(subdirectory.toPath().resolve("b.txt"), "b");
-		Files.createSymbolicLink(source.toPath().resolve("dangling"),
-			source.toPath().resolve("missing-target"));
+		try
+		{
+			Files.createSymbolicLink(source.toPath().resolve("dangling"),
+				source.toPath().resolve("missing-target"));
+		}
+		catch (IOException | UnsupportedOperationException exception)
+		{
+			assumeTrue(false, "symbolic links cannot be created here: " + exception);
+		}
 
 		List<FileContentInfo> fileContentInfos = DirectoryStructureExtensions
 			.getFileContentInfos(source);

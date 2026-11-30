@@ -237,6 +237,7 @@ class MergeWithTemplateTest
 		write(srcBase.resolve("scripts/tool.sh"), "S");
 		write(srcBase.resolve("a.txt"), "A");
 		Files.setLastModifiedTime(srcBase.resolve("a.txt"), FileTime.fromMillis(2_000L));
+		FileTime aModifiedTime = Files.getLastModifiedTime(srcBase.resolve("a.txt"));
 		write(srcBase.resolve("sub/b.txt"), "B");
 		write(dstBase.resolve("a.txt"), "OLD");
 
@@ -246,7 +247,8 @@ class MergeWithTemplateTest
 			configWithFiles(tmp, "a.txt", "sub/b.txt", "missing.txt"), tmp.resolve("work")));
 
 		assertEquals("A", read(dstBase.resolve("a.txt")));
-		assertEquals(2_000L, Files.getLastModifiedTime(dstBase.resolve("a.txt")).toMillis());
+		assertEquals(aModifiedTime.toMillis(),
+			Files.getLastModifiedTime(dstBase.resolve("a.txt")).toMillis());
 		assertEquals("B", read(dstBase.resolve("sub/b.txt")));
 		assertFalse(Files.exists(dstBase.resolve("missing.txt")));
 		assertTrue(
@@ -428,13 +430,14 @@ class MergeWithTemplateTest
 		Path srcFile = srcBase.resolve("scripts/x.txt");
 		write(srcFile, "NEW");
 		Files.setLastModifiedTime(srcFile, FileTime.fromMillis(2_000L));
+		FileTime modifiedTime = Files.getLastModifiedTime(srcFile);
 
 		MergeWithTemplate.run(new String[] { "--src_base", srcBase.toString(), "--dst_base",
 				dstBase.toString(), "--dirs", "scripts" },
 			config(tmp), tmp.resolve("work"));
 
 		assertEquals("NEW", read(dstBase.resolve("scripts/x.txt")));
-		assertEquals(2_000L,
+		assertEquals(modifiedTime.toMillis(),
 			Files.getLastModifiedTime(dstBase.resolve("scripts/x.txt")).toMillis());
 		assertEquals("K", read(dstBase.resolve("scripts/keep.txt")));
 	}
@@ -525,9 +528,11 @@ class MergeWithTemplateTest
 		Path srcFile = srcBase.resolve("scripts/x.txt");
 		write(srcFile, "X");
 		Files.setLastModifiedTime(srcFile, FileTime.fromMillis(2_000L));
+		FileTime xModifiedTime = Files.getLastModifiedTime(srcFile);
 		Path srcNested = srcBase.resolve("scripts/sub/y.txt");
 		write(srcNested, "Y");
 		Files.setLastModifiedTime(srcNested, FileTime.fromMillis(3_000L));
+		FileTime yModifiedTime = Files.getLastModifiedTime(srcNested);
 		if (destinationExists)
 		{
 			write(dstBase.resolve("scripts/keep.txt"), "K");
@@ -538,10 +543,10 @@ class MergeWithTemplateTest
 			config(tmp), tmp.resolve("work"));
 
 		assertEquals("X", read(dstBase.resolve("scripts/x.txt")));
-		assertEquals(2_000L,
+		assertEquals(xModifiedTime.toMillis(),
 			Files.getLastModifiedTime(dstBase.resolve("scripts/x.txt")).toMillis());
 		assertEquals("Y", read(dstBase.resolve("scripts/sub/y.txt")));
-		assertEquals(3_000L,
+		assertEquals(yModifiedTime.toMillis(),
 			Files.getLastModifiedTime(dstBase.resolve("scripts/sub/y.txt")).toMillis());
 		assertEquals(destinationExists, Files.exists(dstBase.resolve("scripts/keep.txt")));
 	}
